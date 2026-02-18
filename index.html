@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Livro Interativo - Teste</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: #fdf8f0; /* bege quase branco */
+    font-family: 'Georgia', serif;
+    font-size: 2rem;
+    transition: background-color 2s ease;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  .sentence {
+    opacity: 0;
+    margin: 1rem 0;
+    white-space: pre-wrap;
+    display: inline-block;
+  }
+
+  #nextLink {
+    margin-top: 2rem;
+    font-size: 1.8rem;
+    color: #333;
+    opacity: 0;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<div id="textContainer">
+  <div class="sentence">Hoje choveu novamente.</div> <br>
+  <div class="sentence">Desde que você me deixou.</div> <br>
+  <div class="sentence">Chove.</div> <br>
+  <div class="sentence">O que é irônico,</div> <br>
+  <div class="sentence">Afinal você amava nosso calor</div> <br>
+</div>
+
+<div id="nextLink">O AMOR É PARA QUEM TEM MEDO DE VIVER SOZINHO?</div>
+
+<audio id="rainAudio" src="sounds/rain.mp3" loop></audio>
+
+<script>
+const sentences = document.querySelectorAll('.sentence');
+const rain = document.getElementById('rainAudio');
+const nextLink = document.getElementById('nextLink');
+let index = 0;
+
+// Função para digitar letra por letra
+function typeSentence(sentenceEl, callback) {
+  const text = sentenceEl.textContent;
+  sentenceEl.textContent = '';
+  sentenceEl.style.opacity = 1;
+  let i = 0;
+
+  function typeLetter() {
+    if (i < text.length) {
+      sentenceEl.textContent += text[i];
+      i++;
+      setTimeout(typeLetter, 50); // velocidade de digitação
+    } else {
+      if (callback) callback();
+    }
+  }
+
+  typeLetter();
+}
+
+function showNextSentence() {
+  if (index < sentences.length) {
+    const current = sentences[index];
+    index++;
+    typeSentence(current, () => {
+      // Quando chegar na frase "deixou." iniciar chuva e mudar fundo
+      if (current.textContent.includes("deixou.")) {
+        rain.volume = 0.0;
+        rain.play();
+        let vol = 0.0;
+        const fadeIn = setInterval(() => {
+          vol += 0.01;
+          rain.volume = Math.min(vol, 0.12);
+          if (vol >= 0.2) clearInterval(fadeIn);
+        }, 100);
+        document.body.style.backgroundColor = '#d3d3d3';
+      }
+
+      // Se for a última frase, parar chuva ao final
+      if (index === sentences.length) {
+        const fadeOut = setInterval(() => {
+          rain.volume -= 0.01;
+          if (rain.volume <= 0) {
+            rain.pause();
+            clearInterval(fadeOut);
+          }
+        }, 100);
+
+        // Digitar o link do fim
+        typeSentence(nextLink);
+        nextLink.style.opacity = 1;
+      }
+    });
+  }
+}
+
+// Desktop: Space
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    showNextSentence();
+  }
+});
+
+// Mobile: toque na tela
+document.addEventListener('touchstart', () => {
+  showNextSentence();
+});
+</script>
+
+</body>
+</html>
